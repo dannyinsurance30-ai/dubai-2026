@@ -137,6 +137,17 @@ html, body { overflow: hidden; background: #0b0814; }
 }
 .chat-2077__chips button:hover:enabled { background: var(--agent-tint); border-color: var(--agent-color); box-shadow: 0 0 8px var(--agent-color); }
 .chat-2077__chips button:disabled { opacity: 0.4; cursor: default; }
+.chat-2077__accion {
+  display: block; margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--agent-border);
+  background: var(--color-bg); white-space: normal;
+}
+.chat-2077__accion-botones { display: flex; gap: 8px; margin-top: 8px; }
+.chat-2077__accion-botones button {
+  font: inherit; font-size: var(--text-2xs); padding: 4px 10px; cursor: pointer;
+  background: none; border: 1px solid var(--agent-border); color: inherit;
+}
+.chat-2077__accion-botones button:first-child { border-color: #5ad19a; color: #5ad19a; }
+.chat-2077__accion-botones button:disabled { opacity: 0.5; cursor: wait; }
 .chat-2077__adjunto {
   display: flex; align-items: center; gap: 8px; padding: 4px 16px; background: var(--color-bg);
   font-size: var(--text-2xs); color: var(--color-text-muted);
@@ -196,6 +207,12 @@ html, body { overflow: hidden; background: #0b0814; }
 .ajustes__estado--ok { color: var(--color-ok); border-color: rgba(0,255,102,0.45); background: rgba(0,255,102,0.06); }
 .ajustes__estado--mal { color: var(--color-danger); border-color: rgba(255,42,109,0.5); background: rgba(255,42,109,0.08); }
 .ajustes__estado--espera { color: var(--color-text-muted); border-color: rgba(255,255,255,0.15); }
+.ig-cuenta { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--agent-border); }
+.ig-cuenta:last-of-type { margin-bottom: 8px; }
+.ig-cuenta img, .ig-cuenta__foto { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.ig-cuenta__datos { flex: 1; display: flex; flex-direction: column; font-size: var(--text-2xs); color: var(--color-text-muted); }
+.ig-cuenta__datos b { font-weight: 400; font-size: var(--text-xs); color: var(--color-text); }
+.ig-enlace { background: none; border: 0; padding: 0; color: var(--agent-color); text-decoration: underline; cursor: pointer; font: inherit; }
 .ajustes__primario { background: var(--agent-color); color: var(--color-bg-dark); border: 1px solid var(--agent-color); padding: 4px 12px; font-size: var(--text-2xs); letter-spacing: 0.08em; cursor: pointer; }
 .ajustes__primario:disabled { opacity: 0.4; cursor: default; }
 
