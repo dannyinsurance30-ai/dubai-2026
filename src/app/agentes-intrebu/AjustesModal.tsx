@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { CuentasInstagram } from "./CuentasInstagram";
 import { VocesEquipo } from "./VocesEquipo";
 
 type Servicio = "anthropic" | "eleven" | "composio";
@@ -183,6 +184,7 @@ export function AjustesModal({ onClose, onCrearVoz }: { onClose: () => void; onC
             "Conecta los agentes con Gmail, Instagram, CRM y más de 1.000 apps.",
             <>Créala en <a href="https://platform.composio.dev" target="_blank" rel="noreferrer">platform.composio.dev</a> → Settings → API Keys.</>,
           )}
+          <CuentasInstagram hayLlave={Boolean(estado?.composio.llave)} />
         </div>
       </div>
     </div>

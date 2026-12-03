@@ -6,7 +6,7 @@
  * el reconocimiento de voz del navegador. El historial vive en este navegador.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { areaDe, type Tenant } from "./equipo";
 import { FICHAS } from "./fichas";
 import { PanelVoz, useLlamada } from "./VozEnVivo";
@@ -22,6 +22,7 @@ interface Mensaje {
 
 // Un atajo por habilidad, para arrancar con un clic.
 const POR_HABILIDAD: [string, string][] = [
+  ["gestionaInstagram", "Cómo van mis cuentas de Instagram"],
   ["recepcion", "Qué WhatsApps y llamadas han llegado hoy"],
   ["revisaInstagram", "Revisa los comentarios y DMs de Instagram"],
   ["publicaInstagram", "Prepara un reel de la oficina para Instagram"],
@@ -47,6 +48,14 @@ const NOMBRE_MODELO: Record<string, string> = {
 
 function hora(ts: number) {
   return new Date(ts).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase();
+}
+
+// Acciones de Instagram que esperan el visto bueno: ⟦CONFIRMAR|id|resumen⟧ en el texto del agente.
+const MARCA = /⟦CONFIRMAR\|([^|⟧]+)\|([^⟧]*)⟧/g;
+
+/** Texto para el modelo y la voz: las marcas pendientes se vuelven una nota legible. */
+function sinMarcas(t: string) {
+  return t.replace(MARCA, (_, _id: string, r: string) => `[Acción pendiente de confirmar: ${decodeURIComponent(r)}]`);
 }
 
 function claveHistorial(id: string) {
@@ -207,7 +216,7 @@ export function ChatModal({
         const r = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ agentId: agente.id, messages: historia.map(({ role, content }) => ({ role, content })) }),
+          body: JSON.stringify({ agentId: agente.id, messages: historia.map(({ role, content }) => ({ role, content: sinMarcas(content) })) }),
           signal: ctrl.signal,
         });
         if (!r.ok || !r.body) {
@@ -223,7 +232,7 @@ export function ChatModal({
           const parcial = acumulado;
           setMensajes((ms) => [...ms.slice(0, -1), { ...ms[ms.length - 1], content: parcial }]);
         }
-        if (vozOn && acumulado.trim()) void hablar(acumulado);
+        if (vozOn && acumulado.trim()) void hablar(sinMarcas(acumulado));
       } catch (e) {
         if (ctrl.signal.aborted) return;
         const msg = e instanceof Error ? e.message : "No se pudo conectar.";
@@ -235,6 +244,48 @@ export function ChatModal({
     },
     [texto, adjunto, pensando, mensajes, agente.id, vozOn, hablar],
   );
+
+  const [resolviendo, setResolviendo] = useState<string | null>(null);
+  const resolver = async (accionId: string, aceptar: boolean) => {
+    setResolviendo(accionId);
+    let nota: string;
+    try {
+      const r = await fetch("/api/composio/confirmar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: accionId, aceptar }),
+      });
+      const j = (await r.json()) as { ok: boolean; mensaje: string };
+      nota = `${j.ok ? (aceptar ? "✅" : "✖") : "⚠️"} ${j.mensaje}`;
+    } catch {
+      nota = "⚠️ No se pudo conectar para confirmar la acción.";
+    }
+    setMensajes((ms) =>
+      ms.map((m) => (m.content.includes(accionId) ? { ...m, content: m.content.replace(new RegExp(`⟦CONFIRMAR\\|${accionId}\\|[^⟧]*⟧`), `[${nota}]`) } : m)),
+    );
+    setResolviendo(null);
+  };
+
+  const pintar = (contenido: string) => {
+    const partes: ReactNode[] = [];
+    let ultimo = 0;
+    for (const m of contenido.matchAll(MARCA)) {
+      partes.push(contenido.slice(ultimo, m.index));
+      const [, accionId, resumen] = m;
+      partes.push(
+        <span key={accionId} className="chat-2077__accion">
+          <b>⏳ Pendiente:</b> {decodeURIComponent(resumen)}
+          <span className="chat-2077__accion-botones">
+            <button disabled={resolviendo === accionId} onClick={() => void resolver(accionId, true)}>✅ CONFIRMAR</button>
+            <button disabled={resolviendo === accionId} onClick={() => void resolver(accionId, false)}>✖ CANCELAR</button>
+          </span>
+        </span>,
+      );
+      ultimo = (m.index ?? 0) + m[0].length;
+    }
+    partes.push(contenido.slice(ultimo));
+    return partes;
+  };
 
   const purgar = () => {
     abortRef.current?.abort();
@@ -368,7 +419,7 @@ export function ChatModal({
                   <b>{yo ? "TÚ" : agente.name.toUpperCase()}</b> · {hora(m.at)}{m.voz ? " · 📞 VOZ" : ""}
                 </div>
                 <div className="chat-2077__packet">
-                  {m.content}
+                  {yo ? m.content : pintar(m.content)}
                   {escribiendo && <span className="chat-2077__cursor" />}
                 </div>
               </div>

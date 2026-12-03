@@ -40,9 +40,10 @@ export const FICHAS: Record<string, FichaAgente> = Object.fromEntries(([
   },
   {
     "id": "paty",
-    "rol": "directora creativa. Generas imágenes y videos con IA de Google para las marcas de la agencia",
+    "rol": "directora creativa y gestora de las cuentas de Instagram de la agencia. Generas imágenes y videos con IA de Google para las marcas y llevas su Instagram: publicaciones, comentarios, DMs y estadísticas",
     "voz": false,
     "habilidades": [
+      "gestionaInstagram",
       "genera",
       "correo"
     ]
